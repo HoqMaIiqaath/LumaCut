@@ -10,6 +10,7 @@ namespace LumaCut
 {
     public sealed class ExportOptions
     {
+        const string FieldGap = "\u2003";
         readonly Window w, owner;
         readonly MediaInfo info;
         readonly double frame;
@@ -83,11 +84,13 @@ namespace LumaCut
         void DescribeOutput(bool toSdr)
         {
             var color = toSdr ? "SDR（Rec.709）" : (info.BaseHdrFormat ?? info.ColorLabel);
+            if (color != null)
+                color = color.Replace(" · ", " ");
             // The 4:2:0 export pads an odd dimension by one pixel.
             int width = info.Width + info.Width % 2;
             int height = info.Height + info.Height % 2;
-            var description = MediaInfo.DescribeVideo(width, height, info.Fps, color);
-            Find<TextBlock>("VideoDesc").Text = "MP4   |   " + description.Replace('·', '|');
+            var description = MediaInfo.DescribeVideo(width, height, info.Fps, color, FieldGap);
+            Find<TextBlock>("VideoDesc").Text = "MP4" + FieldGap + description;
         }
 
         void StopFrame()
@@ -106,7 +109,7 @@ namespace LumaCut
             Find<FrameworkElement>("PreviewArea").Visibility = Visibility.Visible;
             Find<Image>("PreviewFrame").Source = null;
             Find<TextBlock>("PreviewMsg").Text = "正在生成 SDR 预览…";
-            Find<TextBlock>("PreviewNote").Text = "SDR 预览  |  " + Timecode.Format(frame);
+            Find<TextBlock>("PreviewNote").Text = "SDR 预览" + FieldGap + Timecode.Format(frame);
             try
             {
                 var img = await Task.Run(() => App.Image(Media.Frame(info, frame, 744, true, job.Token)));

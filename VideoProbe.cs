@@ -24,8 +24,13 @@ namespace LumaCut
 
         public static string DescribeVideo(int width, int height, double fps, string color)
         {
-            string description = String.Format("{0} × {1}   ·   {2:0.##} fps", width, height, fps);
-            return String.IsNullOrEmpty(color) ? description : description + "   ·   " + color;
+            return DescribeVideo(width, height, fps, color, "   ·   ");
+        }
+
+        internal static string DescribeVideo(int width, int height, double fps, string color, string separator)
+        {
+            string description = width + " × " + height + separator + fps.ToString("0.##") + " fps";
+            return String.IsNullOrEmpty(color) ? description : description + separator + color;
         }
     }
 
