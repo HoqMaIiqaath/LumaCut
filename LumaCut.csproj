@@ -1,0 +1,54 @@
+<Project ToolsVersion="Current" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
+    <Platform Condition="'$(Platform)' == ''">x64</Platform>
+    <PlatformTarget>x64</PlatformTarget>
+    <ProjectGuid>{27D5AA57-7FB6-4A5E-A582-5E0B62D85F09}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>LumaCut</RootNamespace>
+    <AssemblyName>LumaCut</AssemblyName>
+    <TargetFrameworkVersion>v4.8.1</TargetFrameworkVersion>
+    <ApplicationIcon>LumaCut.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <LangVersion>5</LangVersion>
+    <Optimize Condition="'$(Configuration)' == 'Release'">true</Optimize>
+    <DebugSymbols Condition="'$(Configuration)' == 'Debug'">true</DebugSymbols>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="System.Xml" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="WindowsFormsIntegration" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="App.cs" />
+    <Compile Include="AppPaths.cs" />
+    <Compile Include="Colors.cs" />
+    <Compile Include="Appearance.cs" />
+    <Compile Include="AppearanceMenu.cs" />
+    <Compile Include="Session.cs" />
+    <Compile Include="JsonCodec.cs" />
+    <Compile Include="Player.cs" />
+    <Compile Include="Timeline.cs" />
+    <Compile Include="ExportOptions.cs" />
+    <Compile Include="FfmpegProcess.cs" />
+    <Compile Include="VideoProbe.cs" />
+    <Compile Include="Media.cs" />
+    <EmbeddedResource Include="Window.xaml"><LogicalName>Window.xaml</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="EditorStyles.xaml"><LogicalName>EditorStyles.xaml</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="ThemeMenu.xaml"><LogicalName>ThemeMenu.xaml</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="ExportWindow.xaml"><LogicalName>ExportWindow.xaml</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="THIRD-PARTY-NOTICES.md"><LogicalName>THIRD-PARTY-NOTICES.md</LogicalName></EmbeddedResource>
+    <None Include="app.manifest" />
+    <None Include="LumaCut.ico" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

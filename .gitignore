@@ -1,0 +1,45 @@
+# Local build and editor state
+/dist/
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.exe
+*.pdb
+*.dll
+
+# Downloaded player, not project source
+/runtime/
+
+# The public tests use only the three synthetic fixtures below.
+/qa/*
+!/qa/MediaQa.cs
+!/qa/PlayerCheck.cs
+!/qa/test-media.ps1
+!/qa/test-player.ps1
+!/qa/CutRangeCheck.cs
+!/qa/test-cuts.ps1
+!/qa/media-fixtures/
+/qa/media-fixtures/*
+!/qa/media-fixtures/README.md
+!/qa/media-fixtures/three-scenes.mp4
+!/qa/media-fixtures/pq-full.mp4
+!/qa/media-fixtures/hlg-noaudio.mp4
+
+# Never add recordings, stills, local work files or distributable archives by accident.
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.jpg
+*.jpeg
+*.png
+*.7z
+*.zip
+/.lumacut-*/
+/delete_files/
+!qa/media-fixtures/three-scenes.mp4
+!qa/media-fixtures/pq-full.mp4
+!qa/media-fixtures/hlg-noaudio.mp4
+!docs/images/editor.png

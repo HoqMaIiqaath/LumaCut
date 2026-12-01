@@ -1,0 +1,24 @@
+{
+  "ffmpeg": {
+    "url": "https://github.com/GyanD/codexffmpeg/releases/download/9.0/ffmpeg-9.0-full_build-shared.7z",
+    "sha256": "c07e3313aba524186c4684052e1c860dd2bb6983a7299668255939660126907a",
+    "prefix": "ffmpeg-9.0-full_build-shared/",
+    "folder": "ffmpeg",
+    "files": ["bin/ffmpeg.exe", "bin/ffprobe.exe", "bin/avcodec-63.dll", "bin/avdevice-63.dll", "bin/avfilter-12.dll", "bin/avformat-63.dll", "bin/avutil-61.dll", "bin/swresample-7.dll", "bin/swscale-10.dll", "LICENSE", "README.txt"]
+  },
+  "mpv": {
+    "url": "https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/20261111/mpv-x86_64-20261111-git-bcde6b93cc.7z",
+    "sha256": "f259b5fd4b5c395617c948a4fadcdf55bba1c5282fb7c13e88626b3f71072baf",
+    "prefix": "",
+    "folder": "mpv",
+    "keepPaths": true,
+    "files": ["mpv.exe", "mpv.com", "mpv/fonts.conf"]
+  },
+  "vulkan": {
+    "url": "https://sdk.lunarg.com/sdk/download/1.4.363.0/windows/VulkanRT-X64-1.4.363.0-Components.zip",
+    "sha256": "a25a927aa8b9f0371048f1861cf88ac3b9bc9b1fb332c42d897c8ab32695769a",
+    "prefix": "VulkanRT-X64-1.4.363.0-Components/",
+    "folder": "mpv",
+    "files": ["x64/vulkan-1.dll", "VulkanRT-License.txt"]
+  }
+}
