@@ -69,6 +69,6 @@
 .\qa\test-player.ps1
 ```
 
-测试脚本使用 Windows 自带的 .NET Framework 4.x 编译器。媒体和播放测试需要在 PATH 中能找到完整的 FFmpeg，播放测试还需要交互式 Windows 桌面和 `runtime/mpv`。测试使用[合成素材](../qa/media-fixtures/README.md)，其中 PQ 和 HLG 样片用于核对保留 HDR 和转 SDR 的结果。
+测试脚本使用 Windows 自带的 .NET Framework 4.x 编译器。媒体测试可使用发行版同款 FFmpeg 9.0，确保 `ffmpeg.exe` 和 `ffprobe.exe` 在 PATH 中。播放测试还需要交互式 Windows 桌面和 `runtime/mpv`。[合成样片](../qa/media-fixtures/README.md)用于核对剪点、HDR 转 SDR，以及从杜比视界和 HDR10+ 导出的普通 HDR 画面与元数据。
 
 剪点和撤销逻辑在 [Session.cs](../Session.cs)，界面与键盘命令在 [App.cs](../App.cs)，时间线绘制在 [Timeline.cs](../Timeline.cs)。[Player.cs](../Player.cs) 通过命名管道控制 mpv；素材识别和编码分别在 [VideoProbe.cs](../VideoProbe.cs) 与 [Media.cs](../Media.cs)。需要改控件或调色时，见[界面设计](design.md)和[强调色](color.md)。

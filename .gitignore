@@ -12,9 +12,10 @@ obj/
 # Downloaded player, not project source
 /runtime/
 
-# The public tests use only the three synthetic fixtures below.
+# Keep the public tests separate from local QA recordings and builds.
 /qa/*
 !/qa/MediaQa.cs
+!/qa/DynamicHdrQa.cs
 !/qa/PlayerCheck.cs
 !/qa/test-media.ps1
 !/qa/test-player.ps1
@@ -23,6 +24,7 @@ obj/
 !/qa/media-fixtures/
 /qa/media-fixtures/*
 !/qa/media-fixtures/README.md
+!/qa/media-fixtures/generate-dynamic.py
 !/qa/media-fixtures/three-scenes.mp4
 !/qa/media-fixtures/pq-full.mp4
 !/qa/media-fixtures/hlg-noaudio.mp4
@@ -42,4 +44,7 @@ obj/
 !qa/media-fixtures/three-scenes.mp4
 !qa/media-fixtures/pq-full.mp4
 !qa/media-fixtures/hlg-noaudio.mp4
+!qa/media-fixtures/dv84-hlg.mp4
+!qa/media-fixtures/dv81-pq.mp4
+!qa/media-fixtures/hdr10plus.mp4
 !docs/images/editor.png

@@ -135,6 +135,7 @@ class MediaQa
         var h = Media.Probe(hlgOut);
         Check(h.Transfer == "bt709" && h.Audio.Length == 0 && Math.Abs(h.Duration - 1) < .005, "HLG/no audio");
         Console.WriteLine("PQ keep: 10-bit, full range + mastering + MaxCLL preserved. HLG: 1 s, 709, no audio.");
+        DynamicHdrQa.Run(root, scratch);
         bool refused = false;
         try
         {
