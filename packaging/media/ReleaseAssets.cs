@@ -26,7 +26,10 @@ internal static class ReleaseAssets
         return new JavaScriptSerializer().Deserialize<Dictionary<string, ReleaseAsset>>(File.ReadAllText(manifest));
     }
 
-    internal static string Fetch(ReleaseAsset asset, string cache, Action<long, long> progress, CancellationToken cancel)
+    internal const int Attempts = 3;
+
+    internal static string Fetch(ReleaseAsset asset, string cache, Action<long, long> progress,
+        CancellationToken cancel, Action<int> retrying = null)
     {
         var uri = new Uri(asset.url);
         string name = Path.GetFileName(uri.LocalPath);
@@ -37,26 +40,22 @@ internal static class ReleaseAssets
         {
             if (!cached)
             {
-                var request = (HttpWebRequest)WebRequest.Create(uri);
-                request.UserAgent = "LumaCut";
-                request.Timeout = request.ReadWriteTimeout = 30000;
-                using (cancel.Register(request.Abort))
-                using (var response = request.GetResponse())
-                using (var input = response.GetResponseStream())
-                using (var output = File.Create(candidate))
+                for (int attempt = 1; ; attempt++)
                 {
-                    var buffer = new byte[65536];
-                    var clock = Stopwatch.StartNew();
-                    int count;
-                    while ((count = input.Read(buffer, 0, buffer.Length)) != 0)
+                    cancel.ThrowIfCancellationRequested();
+                    try { Download(uri, candidate, progress, cancel); break; }
+                    catch (WebException e)
                     {
                         cancel.ThrowIfCancellationRequested();
-                        output.Write(buffer, 0, count);
-                        if (progress != null && clock.ElapsedMilliseconds >= 100)
+                        var response = e.Response as HttpWebResponse;
+                        using (response)
                         {
-                            progress(output.Position, response.ContentLength);
-                            clock.Restart();
+                            if (attempt == Attempts || !CanRetry(e, response)) throw;
+                            // Some servers refuse a Range request instead of returning the whole file.
+                            if (response != null && (int)response.StatusCode == 416) File.Delete(candidate);
                         }
+                        if (retrying != null) retrying(attempt + 1);
+                        if (cancel.WaitHandle.WaitOne(1000 * attempt * attempt)) cancel.ThrowIfCancellationRequested();
                     }
                 }
             }
@@ -77,6 +76,67 @@ internal static class ReleaseAssets
             throw new IOException("无法从 " + uri.Host + " 下载 " + name + "：" + e.Message, e);
         }
         finally { if (!cached && File.Exists(candidate)) File.Delete(candidate); }
+    }
+
+    private static bool CanRetry(WebException error, HttpWebResponse response)
+    {
+        if (response != null)
+        {
+            int status = (int)response.StatusCode;
+            return status == 408 || status == 416 || status == 429 || status >= 500;
+        }
+        switch (error.Status)
+        {
+            case WebExceptionStatus.Timeout:
+            case WebExceptionStatus.ConnectFailure:
+            case WebExceptionStatus.NameResolutionFailure:
+            case WebExceptionStatus.ProxyNameResolutionFailure:
+            case WebExceptionStatus.ConnectionClosed:
+            case WebExceptionStatus.KeepAliveFailure:
+            case WebExceptionStatus.ReceiveFailure:
+            case WebExceptionStatus.SendFailure: return true;
+            default: return false;
+        }
+    }
+
+    private static void Download(Uri uri, string path, Action<long, long> progress, CancellationToken cancel)
+    {
+        long offset = File.Exists(path) ? new FileInfo(path).Length : 0;
+        var request = (HttpWebRequest)WebRequest.Create(uri);
+        request.UserAgent = "LumaCut";
+        request.Timeout = request.ReadWriteTimeout = 120000;
+        if (offset > 0) request.AddRange(offset);
+        using (cancel.Register(request.Abort))
+        using (var response = (HttpWebResponse)request.GetResponse())
+        {
+            bool resume = response.StatusCode == HttpStatusCode.PartialContent;
+            if (resume && !(response.Headers["Content-Range"] ?? "").StartsWith("bytes " + offset + "-", StringComparison.Ordinal))
+                throw new InvalidDataException("服务器返回了错误的续传范围。");
+            if (!resume) offset = 0;
+            long total = response.ContentLength < 0 ? -1 : offset + response.ContentLength;
+            using (var input = response.GetResponseStream())
+            using (var output = new FileStream(path, resume ? FileMode.Append : FileMode.Create, FileAccess.Write))
+            {
+                var buffer = new byte[65536];
+                var clock = Stopwatch.StartNew();
+                while (true)
+                {
+                    cancel.ThrowIfCancellationRequested();
+                    int count;
+                    try { count = input.Read(buffer, 0, buffer.Length); }
+                    catch (IOException e) { throw new WebException(e.Message, e, WebExceptionStatus.ReceiveFailure, null); }
+                    if (count == 0) break;
+                    output.Write(buffer, 0, count);
+                    if (progress != null && clock.ElapsedMilliseconds >= 100)
+                    {
+                        progress(output.Position, total);
+                        clock.Restart();
+                    }
+                }
+                if (total >= 0 && output.Position != total)
+                    throw new WebException("下载提前结束。", WebExceptionStatus.ReceiveFailure);
+            }
+        }
     }
 
     internal static void Extract(string decoder, ReleaseAsset asset, string archive, string runtime)

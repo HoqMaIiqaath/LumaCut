@@ -12,30 +12,36 @@ internal static class PrepareMedia
     private static readonly string AppRoot = Directory.GetParent(Tools.TrimEnd('\\')).FullName;
     private static readonly string Runtime = Path.Combine(AppRoot, "runtime");
     private static readonly string Ready = Path.Combine(Runtime, ".ready");
+    // The progress window can retry without downloading verified archives again.
+    // Closing it (including Cancel) removes this process's entire private workspace.
+    private static readonly string Workspace = Path.Combine(AppRoot, ".prepare-" + Guid.NewGuid().ToString("N"));
 
     [STAThread]
     private static int Main(string[] args)
     {
         if (File.Exists(Ready)) return 0;
         ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-        if (Array.IndexOf(args, "--quiet") >= 0)
+        try
         {
-            try { Prepare((s, n, total) => { }, CancellationToken.None); return 0; }
-            catch (Exception e) { Console.Error.WriteLine(e.Message); return 1; }
+            if (Array.IndexOf(args, "--quiet") >= 0)
+            {
+                try { Prepare((s, n, total) => { }, CancellationToken.None); return 0; }
+                catch (Exception e) { Console.Error.WriteLine(e.Message); return 1; }
+            }
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            using (var dialog = new ProgressWindow()) { Application.Run(dialog); return dialog.ExitCode; }
         }
-        Application.EnableVisualStyles();
-        Application.SetCompatibleTextRenderingDefault(false);
-        using (var dialog = new ProgressWindow()) { Application.Run(dialog); return dialog.ExitCode; }
+        finally { if (Directory.Exists(Workspace)) Directory.Delete(Workspace, true); }
     }
 
     internal static void Prepare(Action<string, long, long> report, CancellationToken cancel)
     {
         if (File.Exists(Ready)) return;
-        string work = Directory.CreateDirectory(Path.Combine(AppRoot, ".prepare-" + Guid.NewGuid().ToString("N"))).FullName;
+        string cache = Directory.CreateDirectory(Path.Combine(Workspace, "downloads")).FullName;
+        string stage = Directory.CreateDirectory(Path.Combine(Workspace, "runtime")).FullName;
         try
         {
-            string cache = Directory.CreateDirectory(Path.Combine(work, "downloads")).FullName;
-            string stage = Directory.CreateDirectory(Path.Combine(work, "runtime")).FullName;
             var media = ReleaseAssets.Read(Path.Combine(Tools, "media-assets.json"));
             var unpacker = ReleaseAssets.Read(Path.Combine(Tools, "tools.json"))["sevenZip"];
             string decoder = Fetch(unpacker, "解压工具", cache, report, cancel);
@@ -60,7 +66,7 @@ internal static class PrepareMedia
             try { Directory.Move(stage, Runtime); }
             catch (IOException) { if (!File.Exists(Ready)) throw; }
         }
-        finally { Directory.Delete(work, true); }
+        finally { if (Directory.Exists(stage)) Directory.Delete(stage, true); }
     }
 
     private static string Fetch(ReleaseAsset item, string name, string cache,
@@ -68,7 +74,8 @@ internal static class PrepareMedia
     {
         string label = "正在下载 " + name;
         report(label, 0, -1);
-        return ReleaseAssets.Fetch(item, cache, (bytes, total) => report(label, bytes, total), cancel);
+        return ReleaseAssets.Fetch(item, cache, (bytes, total) => report(label, bytes, total), cancel,
+            attempt => report(string.Format("连接中断，重试 {0}（{1}/{2}）", name, attempt, ReleaseAssets.Attempts), 0, -1));
     }
 }
 
