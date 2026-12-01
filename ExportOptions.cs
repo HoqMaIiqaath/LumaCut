@@ -37,7 +37,7 @@ namespace LumaCut
                 closed = true;
                 StopFrame();
             };
-            Find<TextBlock>("Summary").Text = edits.Items.Count + " 个片段   ·   " + Timecode.Length(edits.Total);
+            Find<TextBlock>("Summary").Text = "总时长 " + Timecode.Length(edits.Total);
             Find<FrameworkElement>("Colors").Visibility = m.IsHdr ? Visibility.Visible : Visibility.Collapsed;
             var k = Find<RadioButton>("Keep");
             var s = Find<RadioButton>("Sdr");
@@ -82,11 +82,12 @@ namespace LumaCut
 
         void DescribeOutput(bool toSdr)
         {
-            var color = toSdr ? "SDR · Rec.709" : (info.BaseHdrFormat ?? info.ColorLabel);
+            var color = toSdr ? "SDR（Rec.709）" : (info.BaseHdrFormat ?? info.ColorLabel);
             // The 4:2:0 export pads an odd dimension by one pixel.
             int width = info.Width + info.Width % 2;
             int height = info.Height + info.Height % 2;
-            Find<TextBlock>("VideoDesc").Text = "MP4   ·   " + MediaInfo.DescribeVideo(width, height, info.Fps, color);
+            var description = MediaInfo.DescribeVideo(width, height, info.Fps, color);
+            Find<TextBlock>("VideoDesc").Text = "MP4   |   " + description.Replace('·', '|');
         }
 
         void StopFrame()
@@ -105,7 +106,7 @@ namespace LumaCut
             Find<FrameworkElement>("PreviewArea").Visibility = Visibility.Visible;
             Find<Image>("PreviewFrame").Source = null;
             Find<TextBlock>("PreviewMsg").Text = "正在生成 SDR 预览…";
-            Find<TextBlock>("PreviewNote").Text = "SDR 预览  ·  " + Timecode.Format(frame);
+            Find<TextBlock>("PreviewNote").Text = "SDR 预览  |  " + Timecode.Format(frame);
             try
             {
                 var img = await Task.Run(() => App.Image(Media.Frame(info, frame, 744, true, job.Token)));
