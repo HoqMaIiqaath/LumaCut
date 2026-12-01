@@ -15,6 +15,8 @@ namespace LumaCut
         public int Width, Height;
         public double Duration, Fps;
         public bool IsHdr, CanKeep, CanConvert;
+        // Set only when a dynamic HDR source can be exported as ordinary HDR.
+        public string BaseHdrFormat { get; internal set; }
         internal int Video;
         internal int[] Audio;
         internal string Transfer, Primaries, Matrix, Range, MasterDisplay, MaxCll;
@@ -86,7 +88,7 @@ namespace LumaCut
                 "-show_streams",
                 "-show_frames",
                 "-show_entries",
-                "stream=index,codec_type,width,height,pix_fmt,bits_per_raw_sample,avg_frame_rate,r_frame_rate,duration,color_range,color_space,color_transfer,color_primaries:stream_disposition=default,attached_pic:stream_side_data:format=duration:frame=stream_index:frame_side_data",
+                "stream=index,codec_type,codec_name,codec_tag_string,width,height,pix_fmt,bits_per_raw_sample,avg_frame_rate,r_frame_rate,duration,color_range,color_space,color_transfer,color_primaries:stream_disposition=default,attached_pic:stream_side_data:format=duration:frame=stream_index:frame_side_data",
                 "-of",
                 "xml",
                 src
@@ -146,22 +148,44 @@ namespace LumaCut
             info.ColorLabel = DescribeTransfer(info.Transfer);
             if (info.IsHdr && !info.CanConvert)
                 info.Warning = "HDR 的色域或颜色矩阵未能确认，不自动转换为 SDR。";
+            bool hdr10Plus = sides.Any(n => Attr(n, "side_data_type").Contains("2094-40") || Attr(n, "side_data_type").Contains("HDR10+"));
+            string pixFmt = Attr(v, "pix_fmt");
+            bool tenBit420 = pixFmt == "yuv420p10le" || pixFmt == "yuv420p10be" || pixFmt == "p010le" || pixFmt == "p010be";
+            bool standardBase = tenBit420 && info.Primaries == "bt2020" && info.Matrix == "bt2020nc";
             var dv = sides.FirstOrDefault(n => Attr(n, "dv_profile") != "" || Attr(n, "side_data_type").Contains("DOVI configuration"));
-            if (dv != null || sides.Any(n => Attr(n, "side_data_type").IndexOf("Dolby Vision", StringComparison.OrdinalIgnoreCase) >= 0))
+            string codecTag = Attr(v, "codec_tag_string");
+            if (dv != null || codecTag == "dvh1" || codecTag == "dvhe" || sides.Any(n => Attr(n, "side_data_type").IndexOf("Dolby Vision", StringComparison.OrdinalIgnoreCase) >= 0))
             {
                 int profile = Int(dv, "dv_profile"), compat = Int(dv, "dv_bl_signal_compatibility_id");
                 info.IsHdr = true;
-                info.CanKeep = false;
-                info.CanConvert = info.CanConvert && ((compat == 1 && pq) || (compat == 4 && hlg));
+                bool compatibleSignal = (compat == 1 && pq) || (compat == 4 && hlg);
+                // Profile 5 has no backward-compatible signal. An explicit
+                // missing-base flag also takes precedence over a compatibility ID.
+                info.CanConvert = info.CanConvert && compatibleSignal && profile != 5 && Attr(dv, "bl_present_flag") != "0";
                 info.UseDolbyBaseLayer = info.CanConvert;
                 info.ColorLabel = "Dolby Vision" + (profile > 0 ? " P" + profile : "");
-                info.Warning = info.CanConvert ? "导出 SDR 时使用兼容基础层，不保留杜比动态元数据。" : "此杜比视界素材没有已确认的兼容基础层，暂不支持精确剪辑导出。";
+                // Profile 8 is a single HEVC layer. Require the configuration to
+                // agree with the decoded colors rather than guessing from "P8".
+                bool singleLayer = profile == 8 && Int(dv, "bl_present_flag") == 1 && Attr(dv, "el_present_flag") == "0";
+                if (standardBase && singleLayer && Attr(v, "codec_name") == "hevc")
+                {
+                    if (compat == 1 && pq)
+                        info.BaseHdrFormat = "HDR10";
+                    else if (compat == 4 && hlg && !hdr10Plus)
+                        info.BaseHdrFormat = "HLG";
+                }
+                info.CanKeep = info.BaseHdrFormat != null;
+                if (!info.CanKeep)
+                    info.Warning = info.CanConvert ? "导出 SDR 时使用兼容基础层，不保留杜比动态元数据。" : "此杜比视界素材没有已确认的兼容基础层，暂不支持精确剪辑导出。";
             }
-            else if (sides.Any(n => Attr(n, "side_data_type").Contains("2094-40") || Attr(n, "side_data_type").Contains("HDR10+")))
+            else if (hdr10Plus)
             {
                 info.ColorLabel = "HDR10+";
-                info.CanKeep = false;
-                info.Warning = "可从 HDR10 基础画面转 SDR；不重建 HDR10+ 动态元数据。";
+                if (standardBase && pq)
+                    info.BaseHdrFormat = "HDR10";
+                info.CanKeep = info.BaseHdrFormat != null;
+                if (!info.CanKeep)
+                    info.Warning = info.CanConvert ? "导出 SDR 时不保留 HDR10+ 动态元数据。" : "此 HDR10+ 素材的基础画面色彩标记不完整或不匹配。";
             }
 
             return info;

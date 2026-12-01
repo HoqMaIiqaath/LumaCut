@@ -2,13 +2,13 @@
 .SYNOPSIS
     Prepare the same offline x64 editor used by Setup and Portable.
 .EXAMPLE
-    .\scripts\stage-app.ps1 -MediaPayload .\bin\media -Output .\bin\payload -Version 0.1.0
+    .\scripts\stage-app.ps1 -MediaPayload .\bin\media -Output .\bin\payload
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$MediaPayload,
     [Parameter(Mandatory)][string]$Output,
-    [string]$Version = '0.1.0',
+    [string]$Version,
     [string]$DotNet = 'dotnet'
 )
 $ErrorActionPreference = 'Stop'
@@ -28,7 +28,9 @@ if (Test-Path -LiteralPath $dest) {
 
 # Do not change the normal, framework-dependent development build. Leave WPF
 # untrimmed: runtime-loaded XAML and its control templates rely on reflection.
-& $cli publish $project -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false "-p:Version=$Version" "-p:PathMap=$root=/_/LumaCut" --artifacts-path $artifacts --output $dest --nologo
+$versionOverride = @()
+if ($Version) { $versionOverride += "-p:Version=$Version" }
+& $cli publish $project -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false @versionOverride "-p:PathMap=$root=/_/LumaCut" --artifacts-path $artifacts --output $dest --nologo
 if ($LASTEXITCODE -ne 0) { throw 'Publishing the x64 Windows desktop app failed.' }
 Get-ChildItem -LiteralPath $media | Copy-Item -Destination $dest -Recurse
 Copy-Item -LiteralPath (Join-Path $root 'THIRD-PARTY-NOTICES.md') -Destination $dest

@@ -14,7 +14,8 @@ namespace LumaCut
         // Use static source metadata for the knee: an isolated preview frame and the same
         // frame in a long export must not use different temporal peak histories.
         const string Tone = "libplacebo=format=yuv420p:colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv:tonemapping=bt.2390:gamut_mode=perceptual:peak_detect=0,format=yuv420p";
-        const string ClearHdr = ",sidedata=delete:MASTERING_DISPLAY_METADATA,sidedata=delete:CONTENT_LIGHT_LEVEL,sidedata=delete:DYNAMIC_HDR_PLUS,sidedata=delete:DOVI_RPU_BUFFER,sidedata=delete:DOVI_METADATA";
+        const string ClearStaticHdr = "sidedata=delete:MASTERING_DISPLAY_METADATA,sidedata=delete:CONTENT_LIGHT_LEVEL";
+        const string ClearDynamicHdr = "sidedata=delete:DYNAMIC_HDR_PLUS,sidedata=delete:DOVI_RPU_BUFFER,sidedata=delete:DOVI_METADATA";
         static string Num(double v)
         {
             return v.ToString("0.#########", Inv);
@@ -91,7 +92,12 @@ namespace LumaCut
             args.AddRange(new[] { "-map_metadata", "-1", "-map_chapters", "-1" });
             var filters = new List<string>();
             if (toSdr)
-                filters.Add(ToneFor(info) + ClearHdr);
+            {
+                filters.Add(ToneFor(info));
+                filters.Add(ClearStaticHdr);
+            }
+            if (toSdr || info.BaseHdrFormat != null)
+                filters.Add(ClearDynamicHdr);
             if (info.Width % 2 != 0 || info.Height % 2 != 0)
                 filters.Add("pad=ceil(iw/2)*2:ceil(ih/2)*2");
             if (filters.Count > 0)
@@ -117,6 +123,10 @@ namespace LumaCut
                 if (!string.IsNullOrEmpty(info.MaxCll))
                     x265.Add("max-cll=" + info.MaxCll);
                 args.AddRange(new[] { "-x265-params", string.Join(":", x265), "-tag:v", "hvc1" });
+                // Frame side data is removed above. Also prevent the encoder and
+                // MOV muxer from advertising a Dolby configuration on the base layer.
+                if (info.BaseHdrFormat != null && info.UseDolbyBaseLayer)
+                    args.AddRange(new[] { "-dolbyvision", "0", "-bsf:v", "dovi_rpu=strip=1" });
             }
 
             AddColorTag(args, "-color_range", toSdr ? "tv" : info.Range);

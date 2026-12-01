@@ -41,15 +41,24 @@ namespace LumaCut
             Find<FrameworkElement>("Colors").Visibility = m.IsHdr ? Visibility.Visible : Visibility.Collapsed;
             var k = Find<RadioButton>("Keep");
             var s = Find<RadioButton>("Sdr");
+            if (m.BaseHdrFormat != null)
+                k.Content = "导出为 " + m.BaseHdrFormat;
             k.IsEnabled = m.CanKeep;
             s.IsEnabled = m.CanConvert;
             k.IsChecked = m.CanKeep;
             s.IsChecked = !m.CanKeep && m.CanConvert;
             DescribeOutput(s.IsChecked == true);
-            if (!String.IsNullOrEmpty(m.Warning))
+            var note = Find<TextBlock>("Warning");
+            if (m.BaseHdrFormat != null)
             {
-                Find<TextBlock>("Warning").Text = m.Warning;
-                Find<FrameworkElement>("Warning").Visibility = Visibility.Visible;
+                note.Text = "不保留动态元数据。";
+                note.SetResourceReference(TextBlock.ForegroundProperty, "OnSurfaceVariant");
+                note.Visibility = Visibility.Visible;
+            }
+            else if (!String.IsNullOrEmpty(m.Warning))
+            {
+                note.Text = m.Warning;
+                note.Visibility = Visibility.Visible;
             }
 
             s.Checked += (a, b) => { DescribeOutput(true); ShowFrame(); };
@@ -73,7 +82,7 @@ namespace LumaCut
 
         void DescribeOutput(bool toSdr)
         {
-            var color = toSdr ? "SDR · Rec.709" : info.ColorLabel;
+            var color = toSdr ? "SDR · Rec.709" : (info.BaseHdrFormat ?? info.ColorLabel);
             // The 4:2:0 export pads an odd dimension by one pixel.
             int width = info.Width + info.Width % 2;
             int height = info.Height + info.Height % 2;
@@ -124,7 +133,11 @@ namespace LumaCut
         {
             if (w.ShowDialog() != true)
                 return false;
-            string dir = Path.GetDirectoryName(info.Path), stem = Path.GetFileNameWithoutExtension(info.Path) + "_选段" + (ToSdr ? "_SDR" : "");
+            string dir = Path.GetDirectoryName(info.Path);
+            string stem = Path.GetFileNameWithoutExtension(info.Path) + "_选段";
+            string format = ToSdr ? "SDR" : info.BaseHdrFormat;
+            if (format != null)
+                stem += "_" + format;
             string name = stem + ".mp4";
             int i = 2;
             while (File.Exists(Path.Combine(dir, name)))

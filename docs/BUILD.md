@@ -6,7 +6,7 @@
 
 ```powershell
 .\scripts\stage-media.ps1 -Output .\bin\media
-.\scripts\stage-app.ps1 -MediaPayload .\bin\media -Output .\bin\app -Version 0.1.1
+.\scripts\stage-app.ps1 -MediaPayload .\bin\media -Output .\bin\app
 .\bin\app\LumaCut.exe
 ```
 
@@ -32,7 +32,7 @@
 要把程序带到一台完全不能联网的电脑，可以在打包时把媒体组件也装进 EXE：
 
 ```powershell
-.\scripts\build-release.ps1 -Payload .\bin\app -OutputDirectory .\dist -Version 0.1.1
+.\scripts\build-release.ps1 -Payload .\bin\app -OutputDirectory .\dist -Version 0.1.2
 ```
 
 这会生成带版本号的 `…-Portable.exe` 和 `…-Setup.exe`。它们在新电脑上首次运行也不需要联网。若要公开分发这两个离线包，见[媒体工具的再分发条件](MEDIA-DISTRIBUTION.md)。

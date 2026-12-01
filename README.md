@@ -22,6 +22,8 @@ LumaCut 是一款轻量的 Windows 视频剪辑工具，可以从原片里截取
 
 带有 BT.2020 色彩标记的 PQ 或 HLG 录像，通常可以保留 HDR，也可以在导出窗口选 **转为 SDR（Rec.709）**。窗口会显示播放头所在那一帧的转换效果。预览和导出使用同一套 [libplacebo 映射](https://ffmpeg.org/ffmpeg-filters.html#libplacebo)，按 BT.2390 处理高光；转 SDR 需要支持 Vulkan 的显卡驱动。
 
-HDR10+ 和 Dolby Vision 素材只在识别出兼容基础层时才能转 SDR，导出不保留动态元数据。颜色标记缺失的录像和相机 Log 素材没有自动转换预设。
+剪 iPhone 的杜比视界 8.4 录像时，选 **导出为 HLG** 就能继续用 HDR 观看。对于兼容 HDR10 的杜比视界 8.1 或 HDR10+ 素材，对应的选项是 **导出为 HDR10**。这两种导出使用原片的兼容画面，不保留动态元数据；没有识别到兼容基础层时，不会提供这个选项。
+
+颜色标记缺失的录像和相机 Log 素材没有自动转换预设。
 
 [从源码构建](docs/BUILD.md) · [界面与快捷键的设计](docs/design.md) · [第三方软件说明](THIRD-PARTY-NOTICES.md)
