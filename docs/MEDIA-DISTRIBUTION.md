@@ -1,6 +1,6 @@
 # Windows 发行包里的媒体工具
 
-LumaCut 调用 `runtime/mpv/mpv.exe` 播放视频，调用 `runtime/ffmpeg/ffprobe.exe` 读取媒体信息、`ffmpeg.exe` 生成预览帧和导出视频。安装版和便携版使用同一组未经修改的 Windows x64 二进制文件。
+LumaCut 调用 `runtime/mpv/mpv.exe` 播放视频，调用 `runtime/ffmpeg/ffprobe.exe` 读取媒体信息、`ffmpeg.exe` 生成预览帧和导出视频。从 v0.1.1 起，GitHub 上的便携版和安装版直接提供编译好的编辑器。媒体工具由用户的电脑从下列原作者的发布站点下载，按固定摘要校验后解压，不需要在本机编译。
 
 **FFmpeg 9.0。** [Gyan 的完整共享构建](https://github.com/GyanD/codexffmpeg/releases/tag/9.0)对应 [FFmpeg 源码 d32b387f2b](https://github.com/FFmpeg/FFmpeg/tree/d32b387f2b0a484599d4587d651891f0c63c4238)。两个命令共用一套 DLL，包含 libx264、libx265 和 libplacebo。构建者随包提供的 `ffmpeg/README.txt` 列出了编译配置和外部库版本，`ffmpeg/LICENSE` 是该构建的 GPLv3 许可证。
 
@@ -18,7 +18,7 @@ LumaCut 调用 `runtime/mpv/mpv.exe` 播放视频，调用 `runtime/ffmpeg/ffpro
 
 脚本下载三个固定版本的原始发行包，核对发布者的 SHA-256，然后把运行所需文件写到新的输出目录。将三份原始文件放入 `-Cache` 指定的目录，可以离线重建。
 
-## 对外提供二进制时
+## 自行分发内含媒体工具的离线包
 
 在二进制的下载位置一同提供这些构建的完整对应源码或符合适用许可证的等效下载途径。保留适用的版权声明、许可证、实际使用的依赖版本、补丁及构建脚本。可参阅 [FFmpeg 的许可证说明](https://ffmpeg.org/legal.html)和 [GPLv3 第 6 节](https://www.gnu.org/licenses/gpl-3.0.html#section6)。
 

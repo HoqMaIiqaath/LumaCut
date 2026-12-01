@@ -48,6 +48,17 @@ failed:
   Quit
 
 launch:
+!ifdef FETCH_MEDIA
+  IfFileExists "$cache\runtime\.ready" ready
+  ClearErrors
+  ExecWait '"$cache\prepare\PrepareMedia.exe"' $0
+  IfErrors media_failed
+  IntCmp $0 0 ready media_failed media_failed
+media_failed:
+  SetErrorLevel 1
+  Quit
+ready:
+!endif
   System::Call 'kernel32::SetEnvironmentVariableW(w "LUMACUT_PORTABLE_HOME", w "$EXEDIR") i .r0'
   SetOutPath "$callerDir"
   ClearErrors

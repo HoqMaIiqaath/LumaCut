@@ -1,6 +1,7 @@
 !define DESCRIPTION "LumaCut installer"
 !include "common.nsh"
 !include "MUI2.nsh"
+!include "nsDialogs.nsh"
 !define ARP "Software\Microsoft\Windows\CurrentVersion\Uninstall\LumaCut"
 !define MARKER "LumaCut-install.ini"
 !define SHORTCUT "$SMPROGRAMS\LumaCut\LumaCut.lnk"
@@ -15,7 +16,7 @@ ShowInstDetails nevershow
 ShowUninstDetails nevershow
 !define MUI_ICON "${ICON}"
 !define MUI_UNICON "${ICON}"
-!insertmacro MUI_PAGE_DIRECTORY
+Page custom ChooseFolder ApplyFolder
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
@@ -24,6 +25,95 @@ ShowUninstDetails nevershow
 Var integration
 Var oldBuild
 Var errorText
+Var folderEdit
+Var folderPreview
+Var resolvedFolder
+
+; Only the interactive page interprets a selection as a parent. The silent
+; /D destination is passed straight through by NSIS without visiting the page.
+Function ChooseFolder
+  !insertmacro MUI_HEADER_TEXT "安装位置" "选择用于存放 LumaCut 的文件夹。"
+  nsDialogs::Create 1018
+  Pop $0
+  ${If} $0 == error
+    Abort
+  ${EndIf}
+  ${NSD_CreateLabel} 0 5u 100% 12u "文件夹"
+  Pop $0
+  ${NSD_CreateDirRequest} 0 20u 77% 14u "$INSTDIR"
+  Pop $folderEdit
+  ${NSD_OnChange} $folderEdit UpdateFolder
+  ${NSD_CreateBrowseButton} 80% 19u 20% 16u "浏览…"
+  Pop $0
+  ${NSD_OnClick} $0 BrowseFolder
+  ${NSD_CreateLabel} 0 47u 100% 36u ""
+  Pop $folderPreview
+  IntOp $1 ${SIZE_KIB} * 10
+  IntOp $1 $1 + 512
+  IntOp $1 $1 / 1024
+  IntOp $0 $1 / 10
+  IntOp $1 $1 % 10
+  ${NSD_CreateLabel} 0 99u 100% 14u "所需空间：$0.$1 MiB"
+  Pop $0
+  Call ResolveFolder
+  nsDialogs::Show
+FunctionEnd
+
+Function UpdateFolder
+  Pop $0
+  Call ResolveFolder
+FunctionEnd
+
+Function BrowseFolder
+  Pop $0
+  ${NSD_GetText} $folderEdit $1
+  nsDialogs::SelectFolderDialog "选择文件夹" "$1"
+  Pop $0
+  ${If} $0 != error
+    ${NSD_SetText} $folderEdit "$0"
+  ${EndIf}
+FunctionEnd
+
+Function ResolveFolder
+  StrCpy $resolvedFolder ""
+  ${NSD_GetText} $folderEdit $0
+  StrCpy $1 $0 2
+  ${If} $1 != "\\"
+    StrCpy $1 $0 2 1
+    StrCmp $1 ":\" 0 invalid_folder
+  ${EndIf}
+  ; NSIS GetFullPathName needs an existing directory; the picker must also
+  ; resolve new folders without creating anything before Install is pressed.
+  System::Call 'kernel32::GetFullPathNameW(w r0, i ${NSIS_MAX_STRLEN}, w .r2, p 0)i.r1'
+  IntCmp $1 0 invalid_folder invalid_folder
+  IntCmp $1 ${NSIS_MAX_STRLEN} invalid_folder 0 invalid_folder
+  StrCpy $0 $2
+trim_slash:
+  StrCpy $1 $0 1 -1
+  StrCmp $1 "\" 0 check_leaf
+  StrCpy $0 $0 -1
+  Goto trim_slash
+check_leaf:
+  ${GetFileName} "$0" $1
+  StrCmp $1 "LumaCut" use_folder
+  ReadINIStr $1 "$0\${MARKER}" "LumaCut" "Build"
+  StrCmp $1 "" 0 use_folder
+  StrCpy $0 "$0\LumaCut"
+use_folder:
+  StrCpy $resolvedFolder $0
+  ${NSD_SetText} $folderPreview "安装到：$resolvedFolder"
+  Return
+invalid_folder:
+  ${NSD_SetText} $folderPreview "请输入完整路径，例如 D:\软件。"
+FunctionEnd
+
+Function ApplyFolder
+  Call ResolveFolder
+  ${If} $resolvedFolder == ""
+    Abort
+  ${EndIf}
+  StrCpy $INSTDIR $resolvedFolder
+FunctionEnd
 
 !macro RequireFreeKiB path required message
   System::Call 'kernel32::GetDiskFreeSpaceExW(w "${path}", *l .r1, p 0, p 0)i.r0'
@@ -78,6 +168,29 @@ dest_ok:
   IfErrors failed
   IntCmp $0 0 0 failed failed
   IfFileExists "$INSTDIR\${APPDIR}\LumaCut.exe" 0 failed
+
+!ifdef FETCH_MEDIA
+  StrCpy $1 ""
+  IfSilent 0 +2
+  StrCpy $1 "--quiet"
+  ClearErrors
+  ExecWait '"$INSTDIR\${APPDIR}\prepare\PrepareMedia.exe" $1' $0
+  IfErrors download_failed
+  IntCmp $0 0 media_ready download_failed download_failed
+download_failed:
+  ; An unsuccessful upgrade must not remove the working previous version.
+  ${If} $oldBuild != "${BUILD_ID}"
+    StrCpy $1 $INSTDIR
+    StrCpy $INSTDIR "$1\${APPDIR}"
+    !include "${CLEAN_FILES}"
+    RMDir "$INSTDIR"
+    StrCpy $INSTDIR $1
+    RMDir "$INSTDIR"
+  ${EndIf}
+  StrCpy $errorText "媒体组件尚未准备好。请检查网络后重新安装。"
+  Goto failed
+media_ready:
+!endif
 
   ; Run the old manifest only after the new version is ready. It knows exactly
   ; which files it owns, so exports saved in the previous version's folder survive.

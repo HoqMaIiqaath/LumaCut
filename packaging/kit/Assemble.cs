@@ -5,24 +5,12 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Net;
-using System.Security.Cryptography;
 using System.Text;
-using System.Web.Script.Serialization;
 
 // The kit runs with the Windows .NET Framework. No SDK, PowerShell script policy
 // change or machine-wide installation is needed on the user's computer.
 internal static class Assemble
 {
-    private sealed class Asset
-    {
-        public string url { get; set; }
-        public string sha256 { get; set; }
-        public string prefix { get; set; }
-        public string folder { get; set; }
-        public bool keepPaths { get; set; }
-        public string[] files { get; set; }
-    }
-
     private static readonly string Root = Directory.GetParent(AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\')).FullName;
     private static readonly string Tools = Path.Combine(Root, "tools");
     private static readonly string Cache = Path.Combine(Root, "downloads");
@@ -58,17 +46,17 @@ internal static class Assemble
         try
         {
             Console.WriteLine("准备播放器与编码器…");
-            var buildTools = Assets("tools.json");
-            string decoder = Download(buildTools["sevenZip"]);
+            var buildTools = ReleaseAssets.Read(Path.Combine(Tools, "tools.json"));
+            string decoder = Fetch(buildTools["sevenZip"]);
             var nsis = buildTools["nsis"];
-            ZipFile.ExtractToDirectory(Download(nsis), work);
+            ZipFile.ExtractToDirectory(Fetch(nsis), work);
             string compiler = Path.Combine(work, nsis.prefix, "makensis.exe");
             string payload = Path.Combine(work, "payload");
             CopyTree(Path.Combine(Root, "core"), payload);
             string runtime = Path.Combine(payload, "runtime");
             CopyTree(Path.Combine(Tools, "media-notices"), runtime);
-            foreach (var media in Assets("media-assets.json").Values)
-                ExtractMedia(decoder, media, runtime);
+            foreach (var media in ReleaseAssets.Read(Path.Combine(Tools, "media-assets.json")).Values)
+                ReleaseAssets.Extract(decoder, media, Fetch(media), runtime);
 
             string cleanup = Path.Combine(work, "cleanup.nsh");
             var files = Directory.GetFiles(payload, "*", SearchOption.AllDirectories);
@@ -104,63 +92,10 @@ internal static class Assemble
             Process.Start(new ProcessStartInfo("explorer.exe", "\"" + dist + "\"") { UseShellExecute = false });
     }
 
-    private static Dictionary<string, Asset> Assets(string name)
+    private static string Fetch(ReleaseAsset asset)
     {
-        return new JavaScriptSerializer().Deserialize<Dictionary<string, Asset>>(File.ReadAllText(Path.Combine(Tools, name)));
-    }
-
-    private static string Download(Asset asset)
-    {
-        var uri = new Uri(asset.url);
-        string name = Path.GetFileName(uri.LocalPath);
-        string dest = Path.Combine(Cache, name);
-        bool cached = File.Exists(dest);
-        string checkedPath = cached ? dest : dest + "." + Guid.NewGuid().ToString("N") + ".partial";
-        try
-        {
-            if (!cached)
-            {
-                Console.WriteLine("下载 " + name + " (" + uri.Host + ")");
-                using (var client = new WebClient())
-                {
-                    client.Headers[HttpRequestHeader.UserAgent] = "LumaCut-Kit";
-                    client.DownloadFile(uri, checkedPath);
-                }
-            }
-            using (var stream = File.OpenRead(checkedPath))
-            using (var sha = SHA256.Create())
-            {
-                string actual = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "");
-                if (!actual.Equals(asset.sha256, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("校验不符：" + name + (cached ? "。将它从 downloads 移出后重试。" : "。请检查网络后重试。"));
-            }
-            if (!cached) File.Move(checkedPath, dest);
-            return dest;
-        }
-        finally { if (!cached && File.Exists(checkedPath)) File.Delete(checkedPath); }
-    }
-
-    private static void ExtractMedia(string decoder, Asset asset, string runtime)
-    {
-        string archive = Download(asset);
-        string folder = Directory.CreateDirectory(Path.Combine(runtime, asset.folder)).FullName;
-        string[] entries = asset.files.Select(name => asset.prefix + name).ToArray();
-        if (Path.GetExtension(archive).Equals(".zip", StringComparison.OrdinalIgnoreCase))
-        {
-            using (var zip = ZipFile.OpenRead(archive))
-                foreach (string name in entries)
-                {
-                    var entry = zip.GetEntry(name);
-                    if (entry == null) throw new InvalidDataException("压缩包缺少 " + name);
-                    entry.ExtractToFile(Path.Combine(folder, Path.GetFileName(name)));
-                }
-            return;
-        }
-        var arguments = new[] { asset.keepPaths ? "x" : "e", archive, "-o" + folder, "-y", "-bso0", "-bsp0" };
-        Run(decoder, arguments.Concat(entries.Select(name => name.Replace('/', '\\'))));
-        foreach (string name in asset.files)
-            if (!File.Exists(Path.Combine(folder, asset.keepPaths ? name : Path.GetFileName(name))))
-                throw new InvalidDataException("压缩包缺少 " + name);
+        Console.WriteLine(Path.GetFileName(new Uri(asset.url).LocalPath));
+        return ReleaseAssets.Fetch(asset, Cache, null, System.Threading.CancellationToken.None);
     }
 
     private static void Compile(string compiler, string template, string destination, IEnumerable<string> common)

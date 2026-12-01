@@ -1,14 +1,14 @@
 # LumaCut
 
-把一整场游戏录像拖进 LumaCut，挑出想留的几次交手，连起来存成一个 MP4。原片不动。
+LumaCut 是一款轻量的 Windows 视频剪辑工具，可以从原片里截取一段视频，也可以把几段拼成一个 MP4。剪 HDR 素材时，可以保留 HDR，也可以转成 SDR。
 
-**[下载 Windows x64 自组包（v0.1.0，ZIP）](https://github.com/HoqMaIiqaath/LumaCut/releases/download/v0.1.0/LumaCut-0.1.0-win-x64-Kit.zip)** · [从源码构建](docs/BUILD.md)
+**[下载便携版](https://github.com/HoqMaIiqaath/LumaCut/releases/latest/download/LumaCut-Portable.exe)** · [下载安装版](https://github.com/HoqMaIiqaath/LumaCut/releases/latest/download/LumaCut-Setup.exe) · Windows x64
+
+便携版双击就能运行，首次使用需联网下载约 107 MiB 的媒体组件。安装版在安装时下载，之后两种版本都可以离线剪辑。
 
 ![LumaCut 的剪辑窗口：上方预览原片，下方的胶片时间线标出要保留的片段](docs/images/editor.png)
 
 *图中保留了两段，共 24.5 秒。画面出自 Blender Foundation 的 [《Spring》](docs/images/CREDITS.md)。*
-
-解压 ZIP，双击 `Make-LumaCut.cmd`。这一步需要联网，完成后 `dist` 里会有两个能离线使用的 EXE：常用电脑选安装版（`…-Setup.exe`），放在 U 盘里选便携版（`…-Portable.exe`）。不用另装开发工具。
 
 ## 剪一段，也可以留好几段
 
@@ -24,4 +24,4 @@
 
 HDR10+ 和 Dolby Vision 素材只在识别出兼容基础层时才能转 SDR，导出不保留动态元数据。颜色标记缺失的录像和相机 Log 素材没有自动转换预设。
 
-[界面与快捷键的设计](docs/design.md) · [第三方软件说明](THIRD-PARTY-NOTICES.md)
+[从源码构建](docs/BUILD.md) · [界面与快捷键的设计](docs/design.md) · [第三方软件说明](THIRD-PARTY-NOTICES.md)
